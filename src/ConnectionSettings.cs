@@ -9,10 +9,11 @@ using System.Windows.Media;
 using Microsoft.Win32;
 namespace CalendarWeather;
 public sealed partial class SettingsPanel {
- CancellationTokenSource? connectionCancellation;TextBlock? connectionIntro;Account? pendingSyncAccount;
+ CancellationTokenSource? connectionCancellation;TextBlock? connectionIntro;Account? pendingSyncAccount;Button? retrySyncButton;
  static TextBlock Hint(string text)=>new(){Text=text,FontSize=12,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,4)};
  static void Primary(Button button){button.Background=SystemColors.AccentColorBrush;button.Foreground=FluentDesign.OnAccent(SystemColors.AccentColor);}
  void SetAccountStatus(string text){bool changed=!string.Equals(accountStatus.Text,text,StringComparison.Ordinal);accountStatus.Text=text;if(changed&&text.Length>0)System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(accountStatus)?.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged);}
+ void ClearPendingSyncIfDisconnected(){if(pendingSyncAccount!=null&&!accounts.Contains(pendingSyncAccount)){pendingSyncAccount=null;if(retrySyncButton!=null)retrySyncButton.Visibility=Visibility.Collapsed;SetAccountStatus("");}}
  static string SyncSuccessText(Account account,MainWindow.AccountSyncResult sync){string at=(sync.UpdatedAt??DateTimeOffset.Now).ToLocalTime().ToString("HH:mm");return $"Conta autorizada ({account.Email}). Agenda atualizada às {at}: {sync.CalendarCount} {(sync.CalendarCount==1?"calendário":"calendários")}, {sync.EventCount} {(sync.EventCount==1?"evento":"eventos")}.";}
  void BuildConnections(StackPanel page,Func<string,CancellationToken,Task<Account>> authorize){
   var home=new StackPanel();var subscription=new StackPanel{Visibility=Visibility.Collapsed};page.Children.Add(home);page.Children.Add(subscription);
@@ -22,17 +23,19 @@ public sealed partial class SettingsPanel {
   ComboBox? provider=null;
   other=ActionButton("\uE710","Adicionar assinatura ou arquivo","Adicionar assinatura ou arquivo",()=>{home.Visibility=Visibility.Collapsed;subscription.Visibility=Visibility.Visible;SetAccountStatus("");provider?.Focus();});home.Children.Add(other);
   calendarsButton=ActionButton("\uE8FD","Calendários visíveis","Calendários visíveis",()=>SelectPage(4));home.Children.Add(calendarsButton);
-  retrySync=ActionButton("\uE72C","Tentar atualizar","Tentar atualizar agenda",()=>{});retrySync.Visibility=Visibility.Collapsed;home.Children.Add(retrySync);
+  retrySync=ActionButton("\uE72C","Tentar atualizar","Tentar atualizar agenda",()=>{});retrySync.Visibility=Visibility.Collapsed;retrySyncButton=retrySync;home.Children.Add(retrySync);
   var cancel=ActionButton("\uE711","Cancelar conexão","Cancelar conexão",()=>connectionCancellation?.Cancel());cancel.Visibility=Visibility.Collapsed;home.Children.Add(cancel);
   retrySync.Click+=async(_,_)=>{
    if(connectionCancellation!=null||pendingSyncAccount==null||!retrySync.IsEnabled)return;
-   var target=pendingSyncAccount;retrySync.IsEnabled=false;google.IsEnabled=false;
+   if(!accounts.Contains(pendingSyncAccount)){ClearPendingSyncIfDisconnected();google.Focus();return;}
+   var target=pendingSyncAccount;Control nextFocus=retrySync;retrySync.IsEnabled=false;google.IsEnabled=false;
    SetAccountStatus($"Conta autorizada ({target.Email}). Atualizando agenda…");
    try{
     var sync=await main.RefreshAccountCalendar(target);if(disposed)return;
-    if(sync.Succeeded){pendingSyncAccount=null;retrySync.Visibility=Visibility.Collapsed;SetAccountStatus(SyncSuccessText(target,sync));calendarsButton.Focus();}
-    else{retrySync.Visibility=Visibility.Visible;SetAccountStatus($"Conta autorizada ({target.Email}), mas não foi possível atualizar a agenda agora. Autorização preservada.");retrySync.Focus();}
-   }finally{if(!disposed){retrySync.IsEnabled=true;google.IsEnabled=true;RefreshAccounts();RefreshCalendars();}}
+    if(!accounts.Contains(target)){pendingSyncAccount=null;retrySync.Visibility=Visibility.Collapsed;SetAccountStatus("");nextFocus=google;return;}
+    if(sync.Succeeded){pendingSyncAccount=null;retrySync.Visibility=Visibility.Collapsed;SetAccountStatus(SyncSuccessText(target,sync));nextFocus=calendarsButton;}
+    else{retrySync.Visibility=Visibility.Visible;SetAccountStatus($"Conta autorizada ({target.Email}), mas não foi possível atualizar a agenda agora. Autorização preservada.");nextFocus=retrySync;}
+   }finally{if(!disposed){retrySync.IsEnabled=true;google.IsEnabled=true;RefreshAccounts();RefreshCalendars();nextFocus.Focus();}}
   };
   google.Click+=async(_,_)=>{
    if(connectionCancellation!=null)return;

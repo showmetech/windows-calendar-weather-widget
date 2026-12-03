@@ -82,6 +82,19 @@ internal static class QualityVerification {
     bool accountPersisted=syncMain.accounts.Any(a=>a.Email=="sync-fail@example.test")&&Store.Accounts().Any(a=>a.Email=="sync-fail@example.test");
     bool listRestored=Find<TextBlock>(syncPanel).Any(t=>t.Text=="sync-fail@example.test"&&t.IsVisible);
     result["googleAuthorizedWithCalendarSyncFailureSeparated"]=accountPersisted&&listRestored&&retryBtn.IsVisible&&statusBlock.Text.Contains("Conta autorizada")&&statusBlock.Text.Contains("não foi possível atualizar a agenda")&&!statusBlock.Text.Contains("Agenda atualizada")&&statusPeer!=null&&statusPeer.GetName()==statusBlock.Text;
+    // Retry fails again: retryBtn must be re-enabled BEFORE Focus() so keyboard focus lands on retryBtn
+    connectBtn.Focus();
+    retryBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    for(int i=0;i<40&&!retryBtn.IsEnabled;i++)await Task.Delay(50);
+    await Task.Delay(50);syncHost.UpdateLayout();
+    result["googleRetryFailureRestoresFocusAfterReEnable"]=retryBtn.IsVisible&&retryBtn.IsEnabled&&retryBtn.IsKeyboardFocused;
+    // Disconnecting pending account clears retry button and status
+    var disconnectBtn=Find<Button>(syncPanel).Single(b=>AutomationProperties.GetName(b)=="Desconectar sync-fail@example.test");
+    disconnectBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));syncHost.UpdateLayout();
+    result["googleDisconnectClearsPendingRetry"]=!retryBtn.IsVisible&&statusBlock.Text==""&&syncMain.accounts.Count==0;
+    // Reconnect with failing sync, then recover via retry
+    connectBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    for(int i=0;i<40&&!retryBtn.IsVisible;i++)await Task.Delay(50);
     calHandler.FailCalendar=false;
     retryBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     for(int i=0;i<40&&retryBtn.IsVisible;i++)await Task.Delay(50);
