@@ -1,3 +1,9 @@
+## SMT Calendar Widget 1.9.2
+
+- Restores the connected-accounts list and keyboard focus automatically after every Google OAuth attempt (success, cancellation, timeout or error), removing the extra "Ver contas conectadas" recovery step.
+- Separates Google account authorization from actual calendar synchronization: if OAuth succeeds while Calendar API refresh fails, the authorization is preserved, a clear error is displayed with a "Tentar atualizar" action, and real calendar/event counts and timestamp are reported only when synchronization succeeds.
+- Adds live-region automation peer updates for dynamic account connection status text and regression tests covering cancellation, failure recovery, focus restoration and persisted authorization across failed syncs.
+
 ## SMT Calendar Widget 1.9.1
 
 - Automatically refreshes the icon of an existing, verified Store desktop shortcut after updates, using a stable profile path matching the tray asset. Legacy shortcut names are migrated with a local backup; absent or unrelated shortcuts are preserved.
