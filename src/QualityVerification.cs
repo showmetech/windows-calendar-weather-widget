@@ -58,9 +58,49 @@ internal static class QualityVerification {
    result["googleRepeatedClickStartsOneAuthorization"]=pendingCalls==1&&!normal.IsEnabled&&cancel.IsVisible;
    cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(40);
    result["googleCancelButtonRestoresActions"]=normal.IsEnabled&&!cancel.IsVisible&&Find<TextBlock>(pendingPanel).Any(x=>x.Text=="Conexão cancelada. Você pode tentar novamente.");
+   result["googleCancelRestoresDetailsWithoutExtraButton"]=Find<TextBlock>(pendingPanel).Any(x=>x.Text.Contains("Nenhuma conta conectada")&&x.IsVisible)&&!Find<Button>(pendingPanel).Any(b=>AutomationProperties.GetName(b)=="Ver contas conectadas")&&normal.IsKeyboardFocused;
    var other=Find<Button>(pendingPanel).Single(b=>AutomationProperties.GetName(b)=="Adicionar assinatura ou arquivo");other.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));host.UpdateLayout();
    result["subscriptionSeparateFromGoogle"]=Find<ComboBox>(pendingPanel).Single(b=>AutomationProperties.GetName(b)=="Tipo de assinatura").IsVisible&&!normal.IsVisible;
    Find<Button>(pendingPanel).Single(b=>AutomationProperties.GetName(b)=="Voltar às contas").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));host.UpdateLayout();result["subscriptionBackReturnsToGoogle"]=normal.IsVisible;host.Close();
+  }
+  {
+   var calHandler=new CalendarTestHandler{FailCalendar=true};
+   var syncMain=new MainWindow(new Services(calHandler));
+   syncMain.settings.AutomaticLocation=false;syncMain.settings.LocationConfigured=false;
+   syncMain.accounts.Clear();syncMain.snapshots.Clear();
+   using var syncPanel=new SettingsPanel(syncMain,syncMain.settings,syncMain.accounts,new Services(calHandler),null,(_,__)=>Task.FromResult(new Account{Provider="Google",ClientId="synthetic-client",ClientSecret="synthetic-secret",Email="sync-fail@example.test",RefreshToken="synthetic-refresh"}));
+   var syncHost=new Window{Content=new Border{Padding=new Thickness(20,64,20,12),Child=syncPanel},Width=360,Height=460,WindowStyle=WindowStyle.None,ShowInTaskbar=false};
+   try{
+    syncHost.Show();syncPanel.SelectPage(3);syncHost.UpdateLayout();
+    var connectBtn=Find<Button>(syncPanel).Single(b=>AutomationProperties.GetName(b)=="Conectar conta Google");
+    connectBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    for(int i=0;i<40&&!Find<Button>(syncPanel).Single(b=>AutomationProperties.GetName(b)=="Tentar atualizar agenda").IsVisible;i++)await Task.Delay(50);
+    syncHost.UpdateLayout();
+    var retryBtn=Find<Button>(syncPanel).Single(b=>AutomationProperties.GetName(b)=="Tentar atualizar agenda");
+    var statusBlock=Find<TextBlock>(syncPanel).Single(t=>AutomationProperties.GetAutomationId(t)=="AccountConnectionStatus");
+    var statusPeer=System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(statusBlock);
+    bool accountPersisted=syncMain.accounts.Any(a=>a.Email=="sync-fail@example.test")&&Store.Accounts().Any(a=>a.Email=="sync-fail@example.test");
+    bool listRestored=Find<TextBlock>(syncPanel).Any(t=>t.Text=="sync-fail@example.test"&&t.IsVisible);
+    result["googleAuthorizedWithCalendarSyncFailureSeparated"]=accountPersisted&&listRestored&&retryBtn.IsVisible&&statusBlock.Text.Contains("Conta autorizada")&&statusBlock.Text.Contains("não foi possível atualizar a agenda")&&!statusBlock.Text.Contains("Agenda atualizada")&&statusPeer!=null&&statusPeer.GetName()==statusBlock.Text;
+    // Retry fails again: retryBtn must be re-enabled BEFORE Focus() so keyboard focus lands on retryBtn
+    connectBtn.Focus();
+    retryBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    for(int i=0;i<40&&!retryBtn.IsEnabled;i++)await Task.Delay(50);
+    await Task.Delay(50);syncHost.UpdateLayout();
+    result["googleRetryFailureRestoresFocusAfterReEnable"]=retryBtn.IsVisible&&retryBtn.IsEnabled&&retryBtn.IsKeyboardFocused;
+    // Disconnecting pending account clears retry button and status
+    var disconnectBtn=Find<Button>(syncPanel).Single(b=>AutomationProperties.GetName(b)=="Desconectar sync-fail@example.test");
+    disconnectBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));syncHost.UpdateLayout();
+    result["googleDisconnectClearsPendingRetry"]=!retryBtn.IsVisible&&statusBlock.Text==""&&syncMain.accounts.Count==0;
+    // Reconnect with failing sync, then recover via retry
+    connectBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    for(int i=0;i<40&&!retryBtn.IsVisible;i++)await Task.Delay(50);
+    calHandler.FailCalendar=false;
+    retryBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    for(int i=0;i<40&&retryBtn.IsVisible;i++)await Task.Delay(50);
+    syncHost.UpdateLayout();
+    result["googleRetrySyncRecoversAndReportsRealCounts"]=!retryBtn.IsVisible&&statusBlock.Text.Contains("Agenda atualizada às")&&statusBlock.Text.Contains("1 calendário, 1 evento")&&syncMain.snapshots.Values.Any(s=>s.Calendars.Count==1&&s.Events.Count==1)&&statusPeer!.GetName()==statusBlock.Text;
+   }finally{syncHost.Close();syncMain.accounts.Clear();syncMain.snapshots.Clear();syncMain.AccountsChanged();}
   }
   result["productGoogleClientMetadata"]=GoogleClientStore.ProductClient(new[]{new KeyValuePair<string,string?>("SMT.GoogleOAuth.DesktopClientId","synthetic.apps.googleusercontent.com"),new KeyValuePair<string,string?>("SMT.GoogleOAuth.DesktopClientSecret","synthetic-public-desktop-setting")})?.ClientId=="synthetic.apps.googleusercontent.com"&&GoogleClientStore.ProductClient(Array.Empty<KeyValuePair<string,string?>>())==null;
   var productMetadata=System.Reflection.CustomAttributeExtensions.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>(System.Reflection.Assembly.GetEntryAssembly()!).Select(x=>new KeyValuePair<string,string?>(x.Key,x.Value)).ToList();
