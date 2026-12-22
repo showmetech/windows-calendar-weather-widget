@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -30,13 +30,13 @@ public partial class App:Application {
  exitWait=ThreadPool.RegisterWaitForSingleObject(exitEvent,(_,_)=>Dispatcher.BeginInvoke(()=>RequestExit("external-exit-signal")),null,-1,false);
  maintenanceTimer=new(){Interval=TimeSpan.FromSeconds(1)};maintenanceTimer.Tick+=(_,_)=>{try{if(DateTime.UtcNow-lastHeartbeat>TimeSpan.FromSeconds(10)){Directory.CreateDirectory(Store.Root);File.WriteAllText(RecoverySupervisor.HeartbeatPath,DateTime.UtcNow.ToString("O"));lastHeartbeat=DateTime.UtcNow;}}catch{}if(widget!=null&&tray!=null)LiveProbe.Poll(widget,widget.Show,widget.Hide,widget.ShowSettings,()=>widget.SettingsVisible,widget.CloseSettings,()=>tray.TryBounds(out _),widget.SettingsExpandedAbove,()=>new{LayoutVerified=widget.TwoEventsFit(),Accounts=widget.accounts.Count,Calendars=widget.snapshots.Values.Sum(s=>s.Calendars.Count),Events=widget.snapshots.Values.Sum(s=>s.Events.Count)},()=>SystemParameters.HighContrast?1:widget.settings.OpacityPercent/100.0);if(Maintenance.ExitRequested(started)){Log("maintenance exit");RequestExit("maintenance-request");}};maintenanceTimer.Start();
  Log("events ready");widget=new MainWindow();Log("window created");MainWindow=widget;
- widget.Show();widget.Activate();Log("shown="+widget.IsVisible);
+ if(e.Args.Contains("--startup")){widget.ShowActivated=false;((Window)widget).Show();}else{widget.Show();widget.Activate();}Log("shown="+widget.IsVisible);
  try{var icon=TrayIconFile();var handle=new WindowInteropHelper(widget).Handle;tray=new NativeTray(HwndSource.FromHwnd(handle)!,icon,()=>{if(widget.IsVisible)widget.Hide();else{widget.Show();widget.Activate();}},()=>{
  var menu=new ContextMenu();SuiteActivation.MenuOpen=true;menu.Closed+=(_,_)=>SuiteActivation.MenuOpen=false;void Add(string title,Action action){var item=new MenuItem{Header=title};item.Click+=(_,_)=>action();menu.Items.Add(item);}Add(widget.IsVisible?"Recolher widget":"Abrir widget",()=>{if(widget.IsVisible)widget.Hide();else{widget.Show();widget.Activate();}});Add("Atualizar",async()=>await widget.Refresh(true));Add("Configurações",widget.ShowSettings);menu.Items.Add(new Separator());Add("Sair",()=>RequestExit("tray-menu"));menu.IsOpen=true;});Log("tray ready");SystemEvents.UserPreferenceChanged+=TrayThemeChanged;}
  catch(Exception ex){widget.ShowInTaskbar=true;Log("tray unavailable "+ex.GetType().Name);}
  DesktopShortcut.StartMaintenance(Log);
  }
- protected override void OnExit(ExitEventArgs e){maintenanceTimer?.Stop();Log((supervising?"supervisor ":"")+"exit code="+e.ApplicationExitCode+" reason="+exitReason);SystemEvents.UserPreferenceChanged-=TrayThemeChanged;showWait?.Unregister(null);exitWait?.Unregister(null);tray?.Dispose();try{widget?.Persist();}catch(Exception ex){Log("save-on-exit failed "+ex.GetType().Name);}showEvent?.Dispose();exitEvent?.Dispose();mutex?.Dispose();base.OnExit(e);}
+ protected override void OnExit(ExitEventArgs e){maintenanceTimer?.Stop();widget?.StopSessionNotifications();Log((supervising?"supervisor ":"")+"exit code="+e.ApplicationExitCode+" reason="+exitReason);SystemEvents.UserPreferenceChanged-=TrayThemeChanged;showWait?.Unregister(null);exitWait?.Unregister(null);tray?.Dispose();try{widget?.Persist();}catch(Exception ex){Log("save-on-exit failed "+ex.GetType().Name);}showEvent?.Dispose();exitEvent?.Dispose();mutex?.Dispose();base.OnExit(e);}
  internal static string TrayFileForTheme(bool lightTaskbar)=>"Calendar-Fluent.ico";
  static string TrayIconFile()=>Path.Combine(AppContext.BaseDirectory,"Assets","Calendar-Fluent.ico");
  void TrayThemeChanged(object sender,UserPreferenceChangedEventArgs e){Dispatcher.BeginInvoke(()=>tray?.UpdateIcon(TrayIconFile()));}

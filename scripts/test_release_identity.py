@@ -41,6 +41,8 @@ class ReleaseIdentityTests(unittest.TestCase):
                 self.assertEqual(names, ['SMT Calendar Widget']*3)
                 startup = next(element for element in manifest.iter() if element.tag.endswith('}StartupTask'))
                 self.assertEqual(startup.get('TaskId'), 'CalendarWeatherStartup')
+                extension = next(element for element in manifest.iter() if element.get('Category') == 'windows.startupTask')
+                self.assertEqual(extension.get('{http://schemas.microsoft.com/appx/manifest/uap/windows10/10}Parameters'), '--startup')
 
     def test_environment_configuration_uses_versioned_name(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(release, 'ROOT', Path(directory)), patch.dict(os.environ, {

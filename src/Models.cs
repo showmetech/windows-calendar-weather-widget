@@ -19,6 +19,7 @@ public sealed class Settings {
  public void Upgrade(){if(SchemaVersion<2){StartWithWindows=true;AutomaticLocation=true;WeatherRefreshMinutes=5;CalendarRefreshMinutes=5;SchemaVersion=2;}if(SchemaVersion<3){LocationConfigured=LocationUpdated.HasValue||LocationStatus=="Cidade escolhida manualmente";SchemaVersion=3;}WeatherRefreshMinutes=ValidInterval(WeatherRefreshMinutes);CalendarRefreshMinutes=ValidInterval(CalendarRefreshMinutes);}
 
  public double Left {get;set;}=double.NaN; public double Top {get;set;}=double.NaN;
+ public bool ShowOnSessionStart {get;set;}=true;
  public bool ReduceMotion {get;set;}
  public double Width {get;set;}=360; public double Height {get;set;}=600;
  public bool Pinned {get;set;}=true;public string Theme {get;set;}="System"; public bool Topmost {get;set;}
@@ -30,7 +31,12 @@ public sealed class Settings {
 public record CalendarInfo(string Id,string Name,string Color);
 public record AgendaEvent(string Id,string CalendarId,string Calendar,string Color,string Title,DateTimeOffset Start,DateTimeOffset End,bool AllDay,string Url);
 public record ForecastDay(string Date,double Min,double Max,int Code,int Rain);
-public record WeatherSnapshot(string City,double Temperature,double Feels,int Code,double Wind,List<ForecastDay> Days,DateTimeOffset Updated);
+public record ForecastHour(DateTimeOffset At,double Temperature,int Code,int? Rain,bool IsDay);
+public record WeatherSnapshot(string City,double Temperature,double Feels,int Code,double Wind,List<ForecastDay> Days,DateTimeOffset Updated) {
+ public List<ForecastHour> Hours {get;init;}=new();
+ public string TimeZone {get;init;}="";
+ public bool IsDay {get;init;}=true;
+}
 public record CalendarSnapshot(List<AgendaEvent> Events,List<CalendarInfo> Calendars,DateTimeOffset Updated);
 public sealed class Account {
  public string Provider {get;set;}="Google";public string FeedUrl {get;set;}="";public string SourceName {get;set;}="";public string Key {get;set;}=Guid.NewGuid().ToString("N"); public string Email {get;set;}="";

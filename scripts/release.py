@@ -63,20 +63,21 @@ def manifest(config,arch,destination):
     ns='http://schemas.microsoft.com/appx/manifest/foundation/windows10'
     uap='http://schemas.microsoft.com/appx/manifest/uap/windows10'
     uap5='http://schemas.microsoft.com/appx/manifest/uap/windows10/5'
+    uap10='http://schemas.microsoft.com/appx/manifest/uap/windows10/10'
     rescap='http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities'
-    for prefix,url in (('',ns),('uap',uap),('uap5',uap5),('rescap',rescap)): ET.register_namespace(prefix,url)
+    for prefix,url in (('',ns),('uap',uap),('uap5',uap5),('uap10',uap10),('rescap',rescap)): ET.register_namespace(prefix,url)
     def add(parent,name,attributes=None,text=None):
         element=ET.SubElement(parent,'{'+ns+'}'+name,attributes or {})
         if text is not None: element.text=text
         return element
-    package=ET.Element('{'+ns+'}Package',{'IgnorableNamespaces':'uap uap5 rescap'})
+    package=ET.Element('{'+ns+'}Package',{'IgnorableNamespaces':'uap uap5 uap10 rescap'})
     add(package,'Identity',{'Name':config['identityName'],'Publisher':config['publisher'],'Version':version()+'.0','ProcessorArchitecture':arch})
     props=add(package,'Properties'); add(props,'DisplayName',text=config['displayName']);add(props,'PublisherDisplayName',text=config['publisherDisplayName']);add(props,'Logo',text='StoreAssets\\Logo50.png')
     deps=add(package,'Dependencies');add(deps,'TargetDeviceFamily',{'Name':'Windows.Desktop','MinVersion':'10.0.22000.0','MaxVersionTested':'10.0.26100.0'})
     resources=add(package,'Resources');add(resources,'Resource',{'Language':'pt-BR'})
     apps=add(package,'Applications');app=add(apps,'Application',{'Id':'CalendarWeather','Executable':'WindowsCalendarWeatherWidget.exe','EntryPoint':'Windows.FullTrustApplication'})
     ET.SubElement(app,'{'+uap+'}VisualElements',{'DisplayName':config['displayName'],'Description':'Previsão do tempo e calendários na área de trabalho.','Square150x150Logo':'StoreAssets\\Logo150.png','Square44x44Logo':'StoreAssets\\Logo44.png','BackgroundColor':'transparent'})
-    extensions=add(app,'Extensions');extension=ET.SubElement(extensions,'{'+uap5+'}Extension',{'Category':'windows.startupTask','Executable':'WindowsCalendarWeatherWidget.exe','EntryPoint':'Windows.FullTrustApplication'})
+    extensions=add(app,'Extensions');extension=ET.SubElement(extensions,'{'+uap5+'}Extension',{'Category':'windows.startupTask','Executable':'WindowsCalendarWeatherWidget.exe','EntryPoint':'Windows.FullTrustApplication','{'+uap10+'}Parameters':'--startup'})
     ET.SubElement(extension,'{'+uap5+'}StartupTask',{'TaskId':'CalendarWeatherStartup','Enabled':'true','DisplayName':config['displayName']})
     capabilities=add(package,'Capabilities');add(capabilities,'Capability',{'Name':'internetClient'});ET.SubElement(capabilities,'{'+rescap+'}Capability',{'Name':'runFullTrust'});add(capabilities,'DeviceCapability',{'Name':'location'})
     ET.ElementTree(package).write(destination,encoding='utf-8',xml_declaration=True)

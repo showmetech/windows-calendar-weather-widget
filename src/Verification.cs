@@ -19,6 +19,7 @@ public static class Verification {
  var exitTest=Path.Combine(Store.Root,"exit-test");Directory.CreateDirectory(Store.Root);var boot=DateTime.UtcNow;Maintenance.RequestExit(exitTest);results["cooperativeExitRequest"]=Maintenance.ExitRequested(boot,exitTest)&&!Maintenance.ExitRequested(DateTime.UtcNow.AddMinutes(1),exitTest);File.Delete(exitTest);
  results["desktopAndTrayShareIcon"]=App.TrayFileForTheme(true)=="Calendar-Fluent.ico"&&App.TrayFileForTheme(false)=="Calendar-Fluent.ico"&&File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,"Assets","Calendar.ico")).SequenceEqual(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,"Assets","Calendar-Fluent.ico")));
  results["automaticRefreshFromProtectedAccount"]=await ReconnectTests.Run();
+ foreach(var check in await RefreshDesignVerification.Run())results[check.Key]=check.Value;
  var payload=Encoding.UTF8.GetBytes("widget-dpapi-test");var encrypted=Store.Protect(payload);results["dpapiRoundTrip"]=Store.Unprotect(encrypted).SequenceEqual(payload)&&!encrypted.SequenceEqual(payload);
  results["googleProductConfiguration"]=new{Configured=GoogleClientStore.Load()!=null};
  Store.Save("settings.json",new Settings{City="São Paulo",Theme="Dark",SchemaVersion=3,LocationConfigured=true});results["settingsPersistence"]=Store.Read("settings.json",new Settings()).Theme=="Dark";

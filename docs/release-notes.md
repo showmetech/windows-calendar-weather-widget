@@ -1,3 +1,14 @@
+## SMT Calendar Widget 1.10.0
+
+- Windows 11 weather card with native typography, vector day/night weather icons, real hourly forecasts and a seven-day view.
+- Forecast times follow the selected city's offset; unavailable hourly precipitation remains distinct from zero.
+- Shows the widget without activation for ten seconds at Windows login and unlock. Manual interaction, open settings and an already visible window preserve user intent. Configurable and enabled by default.
+- Startup extension explicitly passes --startup; stable package and startup identities are preserved. Owned legacy unpackaged startup shortcuts migrate with backup to the public product name.
+- Includes the OAuth focus restoration and truthful calendar sync/retry feedback from the previous candidate.
+- Calendar selection remains immediately reflected in events, with a distinct no-calendars-selected state and direct access from the dashboard.
+
+Offline and rendering tests do not certify real account consent, physical unlock, or Microsoft Store availability.
+
 ## SMT Calendar Widget 1.9.2
 
 - Restores the connected-accounts list and keyboard focus automatically after every Google OAuth attempt (success, cancellation, timeout or error), removing the extra "Ver contas conectadas" recovery step.
