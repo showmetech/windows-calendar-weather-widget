@@ -38,6 +38,7 @@ public sealed partial class SettingsPanel {
    }finally{if(!disposed){retrySync.IsEnabled=true;google.IsEnabled=true;RefreshAccounts();RefreshCalendars();nextFocus.Focus();}}
   };
   google.Click+=async(_,_)=>{
+   if(App.IsDesignPreview){SetAccountStatus("Prévia isolada: conexão real desativada.");return;}
    if(connectionCancellation!=null)return;
    using var attempt=CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);connectionCancellation=attempt;
    Control nextFocus=google;

@@ -8,6 +8,8 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 namespace CalendarWeather;
 public partial class App:Application {
+ internal static bool IsDesignPreview=>Environment.GetCommandLineArgs().Contains("--design-preview");
+ internal static bool IsIsolated=>Environment.GetCommandLineArgs().Any(a=>a is "--self-test" or "--design-preview");
  static void Log(string step){try{System.IO.Directory.CreateDirectory(Store.Root);System.IO.File.AppendAllText(System.IO.Path.Combine(Store.Root,"startup.log"),DateTimeOffset.Now.ToString("o")+" "+step+"\n");}catch{}}
  string exitReason="unspecified";bool supervising;
  internal static void RequestExit(string reason){if(Current is App app)app.exitReason=reason;Current.Shutdown();}
@@ -18,6 +20,7 @@ public partial class App:Application {
  var dataIndex=Array.IndexOf(e.Args,"--data-root");if(dataIndex>=0&&dataIndex+1<e.Args.Length)Store.Root=Path.GetFullPath(e.Args[dataIndex+1]);
  if(e.Args.Contains("--recovery-test-child")){var index=Array.IndexOf(e.Args,"--recovery-test-child");Store.Root=Path.GetFullPath(e.Args[index+1]);Directory.CreateDirectory(Store.Root);var path=Path.Combine(Store.Root,"child-count.txt");int n=File.Exists(path)?int.Parse(File.ReadAllText(path))+1:1;File.WriteAllText(path,n.ToString());await System.Threading.Tasks.Task.Delay(100);Shutdown(n==1?71:0);return;}
  if(e.Args.Contains("--import-client")){var i=Array.IndexOf(e.Args,"--import-client");GoogleClientStore.Import(e.Args[i+1]);Shutdown();return;}
+ if(e.Args.Contains("--design-preview")){await DesignPreview.Run();return;}
  if(e.Args.Contains("--self-test")){await Verification.Run(e.Args);Shutdown();return;}
  if(e.Args.Contains("--exit")){bool signaled=false;try{Maintenance.RequestExit();signaled=true;}catch{}try{using var exit=EventWaitHandle.OpenExisting("Local\\WindowsCalendarWeatherWidget.Exit");exit.Set();signaled=true;}catch{}Shutdown(signaled?0:1);return;}
  if(!e.Args.Contains("--managed")){supervising=true;exitReason="supervisor-finished";Shutdown(await RecoverySupervisor.Run(e.Args));return;}

@@ -8,7 +8,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 namespace CalendarWeather;
 public sealed partial class MainWindow {
- bool expandedForecast;
+ bool expandedForecast;Button? forecastToggle;
  internal static Image WeatherSymbol(int code,bool day,double size){
   var drawing=new DrawingGroup();bool contrast=SystemParameters.HighContrast;
   Brush sky=contrast?SystemColors.WindowTextBrush:new SolidColorBrush(Color.FromRgb(170,195,225));
@@ -28,6 +28,7 @@ public sealed partial class MainWindow {
   AutomationProperties.SetName(image,Store.WeatherName(code));return image;
  }
  void RenderWeather(){
+  bool restoreForecastFocus=forecastToggle?.IsKeyboardFocusWithin==true;
   weatherPanel.Children.Clear();
   if(weather==null){
    weatherPanel.Children.Add(Label(settings.City,14,true));
@@ -43,7 +44,7 @@ public sealed partial class MainWindow {
   var temperature=Label($"{weather.Temperature:0}°",40,true);temperature.Margin=new Thickness(0,0,12,0);hero.Children.Add(temperature);
   var conditions=new StackPanel{VerticalAlignment=VerticalAlignment.Center};conditions.Children.Add(Label(Store.WeatherName(weather.Code),12,true));conditions.Children.Add(Label($"Sensação {weather.Feels:0}°",12));Grid.SetColumn(conditions,1);hero.Children.Add(conditions);
   var symbol=WeatherSymbol(weather.Code,weather.IsDay,30);Grid.SetColumn(symbol,2);hero.Children.Add(symbol);content.Children.Add(hero);
-  var forecastHeader=new DockPanel();var toggle=Button(expandedForecast?"Próximas horas":"7 dias",expandedForecast?"Mostrar previsão por hora":"Mostrar previsão de sete dias",()=>{expandedForecast=!expandedForecast;Render();});toggle.FontSize=12;toggle.Padding=new Thickness(6,2,6,2);toggle.MinHeight=28;DockPanel.SetDock(toggle,Dock.Right);forecastHeader.Children.Add(toggle);forecastHeader.Children.Add(Label(expandedForecast?"Previsão diária":"Próximas horas",12,true));content.Children.Add(forecastHeader);
+  var forecastHeader=new DockPanel();var toggle=Button(expandedForecast?"Próximas horas":"7 dias",expandedForecast?"Mostrar previsão por hora":"Mostrar previsão de sete dias",()=>{expandedForecast=!expandedForecast;Render();forecastToggle?.Focus();});forecastToggle=toggle;toggle.FontSize=12;toggle.Padding=new Thickness(6,2,6,2);toggle.MinHeight=28;DockPanel.SetDock(toggle,Dock.Right);forecastHeader.Children.Add(toggle);forecastHeader.Children.Add(Label(expandedForecast?"Previsão diária":"Próximas horas",12,true));content.Children.Add(forecastHeader);
   if(expandedForecast){
    var daily=new UniformGrid{Rows=1};foreach(var day in weather.Days.Take(7)){
     var column=new StackPanel();var label=Label(DateTime.Parse(day.Date,CultureInfo.InvariantCulture).ToString("ddd",CultureInfo.GetCultureInfo("pt-BR")).TrimEnd('.'),11);column.Children.Add(label);column.Children.Add(WeatherSymbol(day.Code,true,18));column.Children.Add(Label($"{day.Max:0}°",12,true));column.Children.Add(Label($"{day.Min:0}°",12));ToolTipService.SetToolTip(column,Store.WeatherName(day.Code)+$" · Chuva {day.Rain}%");daily.Children.Add(column);
@@ -57,5 +58,6 @@ public sealed partial class MainWindow {
   }
   var footer=new DockPanel{Margin=new Thickness(0,6,0,0)};var credit=new TextBlock{FontSize=11,VerticalAlignment=VerticalAlignment.Center};var link=new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Open-Meteo"));link.Click+=(_,_)=>Services.Open("https://open-meteo.com/");credit.Inlines.Add(link);DockPanel.SetDock(credit,Dock.Right);footer.Children.Add(credit);footer.Children.Add(Label($"Vento {weather.Wind:0} km/h",11));weatherPanel.Children.Add(footer);
   if(weatherError!="")weatherPanel.Children.Add(Label(weatherError,12));
+  if(restoreForecastFocus)forecastToggle?.Focus();
  }
 }
