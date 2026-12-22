@@ -10,10 +10,10 @@ namespace CalendarWeather;
 public sealed partial class MainWindow {
  bool expandedForecast;Button? forecastToggle;
  internal static Image WeatherSymbol(int code,bool day,double size){
-  var drawing=new DrawingGroup();bool contrast=SystemParameters.HighContrast;
-  Brush sky=contrast?SystemColors.WindowTextBrush:new SolidColorBrush(Color.FromRgb(170,195,225));
-  Brush warm=contrast?SystemColors.WindowTextBrush:new SolidColorBrush(Color.FromRgb(242,195,92));
-  Brush water=contrast?SystemColors.WindowTextBrush:new SolidColorBrush(Color.FromRgb(81,150,222));
+  var drawing=new DrawingGroup();bool contrast=SystemParameters.HighContrast;bool light=(System.Windows.Application.Current.MainWindow?.Foreground as SolidColorBrush)?.Color.R<128;
+  Brush sky=contrast?SystemColors.WindowTextBrush:new SolidColorBrush(light?Color.FromRgb(63,99,143):Color.FromRgb(170,195,225));
+  Brush warm=contrast?SystemColors.WindowTextBrush:new SolidColorBrush(light?Color.FromRgb(156,98,5):Color.FromRgb(242,195,92));
+  Brush water=contrast?SystemColors.WindowTextBrush:new SolidColorBrush(light?Color.FromRgb(32,101,165):Color.FromRgb(81,150,222));
   void Shape(string path,Brush? fill,Brush? stroke=null)=>drawing.Children.Add(new GeometryDrawing(fill,stroke==null?null:new Pen(stroke,1.6){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round},Geometry.Parse(path)));
   // Stable 24-unit bounds make mixed conditions align without relying on private font glyphs.
   drawing.Children.Add(new GeometryDrawing(Brushes.Transparent,null,new RectangleGeometry(new Rect(0,0,24,24))));

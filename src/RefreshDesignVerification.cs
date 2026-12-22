@@ -22,6 +22,8 @@ internal static class RefreshDesignVerification {
   var parsed=Services.ParseWeather(sample.RootElement,"Demo",DateTimeOffset.FromUnixTimeSeconds(unix));
   results["hourlyForecastTimezoneAndMissingRain"]=parsed.Hours[0].At.Hour==0&&parsed.Hours[0].Rain==null&&!parsed.Hours[0].IsDay&&!parsed.IsDay&&parsed.Days[0].Date=="2026-12-22";
   results["weatherFluentDayNightIcons"]=MainWindow.WeatherSymbol(0,true,24).Source is System.Windows.Media.DrawingImage dayIcon&&MainWindow.WeatherSymbol(0,false,24).Source is System.Windows.Media.DrawingImage nightIcon&&dayIcon.Drawing.Bounds.Width==24&&nightIcon.Drawing.Bounds.Height==24;
+  var probe=new MainWindow(new Services(new WeatherFixture()));probe.settings.Pinned=false;probe.settings.ReduceMotion=true;probe.ShowInTaskbar=false;probe.Show();probe.Hide();await Task.Delay(150);
+  probe.ShowSessionPeek();bool shown=probe.IsVisible;await Task.Delay(10400);results["sessionPeekNativeTimerHidesAfterTenSeconds"]=shown&&!probe.IsVisible;probe.StopSessionNotifications();probe.Hide();
   return results;
  }
 }
